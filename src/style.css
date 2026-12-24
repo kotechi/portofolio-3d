@@ -27,6 +27,7 @@ ul, ol { list-style: none; padding: 0; }
 .issue { display: inline-flex; border: var(--line); background: var(--white); transform: rotate(-2deg); }
 .issue > * { padding: 3px 14px; } .issue b { background: var(--ink); color: var(--white); }
 #cover h1 { font: 400 clamp(54px, 8.6vw, 124px)/.95 var(--head); letter-spacing: -.02em; color: var(--coral); -webkit-text-stroke: clamp(10px, 1.2vw, 18px) var(--ink); paint-order: stroke fill; margin: 14px 0 18px -4px; transform: rotate(-3deg); transform-origin: 0 50%; white-space: nowrap; display: flex; align-items: center; gap: .16em; }
+#cover h1 > * { flex: none; }
 #cover h1 i { font: 400 .215em/1.06 var(--head); letter-spacing: 0; writing-mode: vertical-rl; background: var(--ink); color: var(--white); -webkit-text-stroke: 0; padding: .3em .2em; }
 .lead { display: inline-block; max-width: 460px; background: var(--white); border: var(--line); padding: 14px 20px; border-radius: 26px 26px 26px 4px; }
 .lead strong { display: block; font: 400 23px/1.25 var(--head); } .lead span { font-size: 18px; }
