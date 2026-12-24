@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kotechi #01: portofolio Aditiya Fathurrahman</title>
+  <meta name="description" content="Portofolio Aditiya Fathurrahman, fullstack developer dan pembuat game dari Bogor, dalam bentuk komik 3D yang bisa dimainkan." />
+  <meta name="theme-color" content="#ffc62e" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <main id="cover">
+    <div class="cover-in">
+      <p class="issue"><b id="c-city"></b><span>Edisi #01</span></p>
+      <h1 id="c-title"></h1>
+      <p class="lead"><strong id="c-name"></strong><span id="c-role"></span></p>
+      <div class="acts">
+        <button id="play" class="btn big" disabled><span id="play-t">Menggambar dunia…</span><i id="bar"></i></button>
+        <button id="read" class="btn alt">Baca versi cepat</button>
+      </div>
+      <p class="tip" id="c-tip"></p>
+    </div>
+  </main>
+
+  <div id="hud" hidden>
+    <button id="home" class="mast" aria-label="Kembali ke sampul"><b id="h-title"></b></button>
+    <div class="score" aria-live="polite"><span>Bug <b id="n-bug">0/7</b></span><span>Skill <b id="n-skill">0/9</b></span></div>
+    <nav class="tools" aria-label="Menu">
+      <button id="b-read" class="btn sm">Versi baca</button>
+      <button id="b-snd" class="btn sm" aria-pressed="true">Suara: nyala</button>
+    </nav>
+    <button id="map" class="map" aria-label="Buka peta panel"></button>
+    <p id="cap" class="cap" aria-live="polite"></p>
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <button id="prompt" class="prompt" hidden><kbd>E</kbd><span></span></button>
+    <div id="say" class="say" hidden><b></b><p></p><button class="btn sm">Lanjut</button></div>
+    <div id="keys" class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> jalan</span><span><kbd>Shift</kbd> lari</span><span><kbd>Spasi</kbd> lompat</span><span><kbd>E</kbd> periksa</span><span><kbd>M</kbd> peta</span><span>Geser mouse untuk memutar kamera</span></div>
+    <div id="stick" class="stick"><i id="knob"></i></div>
+    <button id="t-jump" class="pad jump">Lompat</button>
+  </div>
+
+  <dialog id="dlg" aria-labelledby="dlg-t"><div id="dlg-in"></div></dialog>
+  <div id="reader" hidden tabindex="-1"></div>
+  <noscript>Aditiya Fathurrahman, fullstack developer dan pembuat game dari Bogor. Kode: github.com/kotechi. Aktifkan JavaScript untuk masuk ke komik 3D.</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
