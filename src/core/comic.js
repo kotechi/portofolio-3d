@@ -33,19 +33,21 @@ const FRAG = /* glsl */`
     vec2 uv = vUv + wob * uPx * 2.2 * uBoil;
     float off = length(vUv - 0.5);
     vec2 mis = vec2(1.0, 0.4) * uPx * (0.4 + 2.4 * off * off);
-    vec3 col = texture2D(tCol, vUv).rgb;
+    vec4 src = texture2D(tCol, vUv);
+    vec3 col = src.rgb; float hue = src.a; // 0 di panel yang masih hitam putih
+    mis *= hue; // satu pelat tinta hitam tidak bisa meleset
     col.r = texture2D(tCol, vUv + mis).r;
     col.b = texture2D(tCol, vUv - mis).b;
     col *= col;
     float z = texture2D(tInfo, vUv).w;
-    col = mix(col, uHaze, smoothstep(55.0, 190.0, z) * step(z, 390.0) * uHazeK);
-    col = mix(col, uInk, edge(uv, uW));
+    col = mix(col, mix(vec3(0.955), uHaze, hue), smoothstep(55.0, 190.0, z) * step(z, 390.0) * uHazeK);
+    col = mix(col, mix(vec3(0.004), uInk, hue), edge(uv, uW * (1.15 - 0.15 * hue)));
     // garis kecepatan saat berlari
     if (uSpeed > 0.01) {
       vec2 p = vUv - 0.5; float a = atan(p.y, p.x) / 6.2832 * 90.0;
       float n = h21(vec2(floor(a), floor(uTime * 12.0)));
       float ray = step(0.72, n) * smoothstep(0.5, 0.1, abs(fract(a) - 0.5) * (2.2 - length(p) * 1.8));
-      col = mix(col, vec3(1.0, 0.97, 0.88), ray * smoothstep(0.62 - 0.2 * uSpeed * n, 0.78, length(p) * 1.15) * uSpeed);
+      col = mix(col, mix(vec3(0.01), vec3(1.0, 0.97, 0.88), hue), ray * smoothstep(0.62 - 0.2 * uSpeed * n, 0.78, length(p) * 1.15) * uSpeed);
     }
     col *= 0.965 + 0.05 * h21(floor(px / 1.5));
     col = mix(col, vec3(1.0), uFlash);

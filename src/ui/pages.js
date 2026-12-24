@@ -45,12 +45,18 @@ export const views = {
       <ul class="calls">${liveContacts.map((c) => `<li><a href="${esc(c.href)}" ${c.href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><b>${esc(c.label)}</b><span>${esc(c.value)}</span></a></li>`).join('')}</ul></div>`,
 };
 
+// Bagian versi baca mulai hitam putih, lalu berwarna begitu sampai di tengah layar.
+export function inkOnRead(root) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('inked'); io.unobserve(e.target); } }), { root, rootMargin: '0px 0px -38% 0px' });
+  root.querySelectorAll('.manga, .r-sec').forEach((c) => io.observe(c));
+}
+
 export const reader = () => `
   <header class="r-top"><button class="btn sm" data-do="play">Masuk ke dunia 3D</button><nav aria-label="Bagian"><a href="#r-proyek">Proyek</a><a href="#r-skill">Skill</a><a href="#r-kisah">Kisah</a><a href="#r-kontak">Kontak</a></nav></header>
   <section class="r-hero"><h1>${esc(profile.name)}</h1><p>${esc(profile.role)}. ${esc(profile.city)}.</p></section>
   <section class="r-sec" id="r-proyek"><h2>Proyek</h2><div class="r-grid">${projects.map((p) => `
-    <article style="--c:${p.color}">${canvas(p.art, p.title)}<div><p class="kind">${esc(p.kind)}</p><h3>${esc(p.title)}</h3>${projectBody(p)}${p.live || p.code ? `<p class="links">${p.live ? ext(p.live, 'Buka', 'hot') : ''}${p.code ? ext(p.code, 'Lihat kode') : ''}</p>` : ''}</div></article>`).join('')}</div></section>
-  <section class="r-sec teal" id="r-skill"><h2>Skill</h2><ul class="r-skill">${skills.map((s) => `<li><i>${esc(s.glyph)}</i><div><b>${esc(s.name)}</b><span>${esc(s.text)}</span></div></li>`).join('')}</ul></section>
-  <section class="r-sec coral" id="r-kisah"><h2>${esc(origin.title)}</h2><ol class="strip">${origin.frames.map((f) => `<li><b>${esc(f.caption)}</b><p>${esc(f.text)}</p></li>`).join('')}</ol>
+    <article class="manga" style="--c:${p.color}">${canvas(p.art, p.title)}<div><p class="kind">${esc(p.kind)}</p><h3>${esc(p.title)}</h3>${projectBody(p)}${p.live || p.code ? `<p class="links">${p.live ? ext(p.live, 'Buka', 'hot') : ''}${p.code ? ext(p.code, 'Lihat kode') : ''}</p>` : ''}</div></article>`).join('')}</div></section>
+  <section class="r-sec teal" id="r-skill"><h2>Skill</h2><ul class="r-skill manga">${skills.map((s) => `<li><i>${esc(s.glyph)}</i><div><b>${esc(s.name)}</b><span>${esc(s.text)}</span></div></li>`).join('')}</ul></section>
+  <section class="r-sec coral" id="r-kisah"><h2>${esc(origin.title)}</h2><ol class="strip manga">${origin.frames.map((f) => `<li><b>${esc(f.caption)}</b><p>${esc(f.text)}</p></li>`).join('')}</ol>
     <h3>Sertifikat</h3><ul class="certs">${certificates.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.by)}, ${esc(c.date)}</span></li>`).join('')}</ul></section>
   <section class="r-sec sun" id="r-kontak"><h2>Kontak</h2><ul class="calls">${liveContacts.map((c) => `<li><a href="${esc(c.href)}" ${c.href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><b>${esc(c.label)}</b><span>${esc(c.value)}</span></a></li>`).join('')}</ul></section>`;

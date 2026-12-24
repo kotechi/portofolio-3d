@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Kit } from '../core/kit.js';
+import { ink } from '../core/ink.js';
 import { P } from '../core/palette.js';
 
 const HOOD = P.coral, HAIR = '#2a1748', PANTS = '#33408f';
@@ -13,8 +14,9 @@ export class Hero {
     this.build(); scene.add(this.root);
   }
   build() {
+    const material = ink({ vertexColors: true, colored: true }); // satu-satunya yang berwarna di dunia hitam putih
     const g = this.root = new THREE.Group(); const body = this.body = new THREE.Group(); g.add(body);
-    const part = (kit, parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); o.add(kit.mesh()); parent.add(o); return o; };
+    const part = (kit, parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); o.add(kit.mesh({ material })); parent.add(o); return o; };
     const torso = new Kit()
       .cap(0.3, 0.3, HOOD, 0, 0.32, 0).cyl(0.33, 0.36, 0.14, '#d93a4c', 0, 0.06, 0)
       .ring(0.24, 0.1, HOOD, 0, 0.62, -0.05, Math.PI / 2 - 0.2)

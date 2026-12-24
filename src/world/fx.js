@@ -12,6 +12,9 @@ export function starPath(x, cx, cy, r1, r2, n, seed = 1, sy = 1) {
   x.closePath();
 }
 
+// Efek suara manga: katakana besar, terjemahan kecil di bawahnya seperti komik terjemahan.
+const KANA = { 'POW!': 'ドカッ', 'BAM!': 'バンッ', 'DUK!': 'ドンッ', 'BRAK!': 'ガシャ', 'SPLAT!': 'ベチャ', 'TIN TIN!': 'プップー', 'GOOOL!': 'ゴール', 'TADAA!': 'ジャーン', 'WARNA!': 'ドーン' };
+
 const V = new THREE.Vector3();
 
 export class FX {
@@ -19,7 +22,7 @@ export class FX {
     this.scene = scene; this.camera = camera; this.tex = new Map(); this.live = []; this.boards = [];
     this.plane = new THREE.PlaneGeometry(1, 1);
     const n = this.max = 160;
-    this.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.06), ink({ unlit: true }), n);
+    this.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.06), ink({ unlit: true, colored: true }), n);
     this.puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 10, 8), ink({ color: P.white }), 40);
     for (const m of [this.bits, this.puffs]) {
       m.frustumCulled = false; m.count = m.instanceMatrix.count;
@@ -33,8 +36,8 @@ export class FX {
     this.bi = 0; this.pi = 0; this.o = new THREE.Object3D();
   }
   // Papan yang selalu menghadap kamera.
-  board(tex, w, h, { lock = false } = {}) {
-    const m = new THREE.Mesh(this.plane, ink({ map: tex, unlit: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+  board(tex, w, h, { lock = false, colored = false } = {}) {
+    const m = new THREE.Mesh(this.plane, ink({ map: tex, unlit: true, alphaTest: 0.5, side: THREE.DoubleSide, colored }));
     m.scale.set(w, h, 1); m.userData.lock = lock;
     this.scene.add(m); this.boards.push(m);
     return m;
@@ -42,6 +45,18 @@ export class FX {
   word(text, color) {
     const key = text + color;
     if (!this.tex.has(key)) this.tex.set(key, paint(512, 384, (x, w, h) => {
+      const kana = KANA[text];
+      if (kana) {
+        // huruf miring yang membesar ke kanan, tinta tebal, garis putih di luar
+        const n = kana.length, fit = 470 / n; let cx = 24 + fit / 2;
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+        const each = (fn) => { cx = 24 + fit / 2; [...kana].forEach((ch, i) => { x.save(); x.translate(cx, 178 - i * 9 + (i % 2) * 16); x.rotate(-0.1 + (i % 2) * 0.13); x.font = `${Math.min(210, fit * 1.16) * (0.9 + (i / n) * 0.22)}px "Dela Gothic One"`; fn(ch); x.restore(); cx += fit; }); };
+        each((ch) => { x.lineWidth = 50; x.strokeStyle = P.ink; x.strokeText(ch, 0, 0); });
+        each((ch) => { x.lineWidth = 34; x.strokeStyle = P.white; x.strokeText(ch, 0, 0); });
+        each((ch) => { x.lineWidth = 13; x.strokeStyle = P.ink; x.strokeText(ch, 0, 0); x.fillStyle = color; x.fillText(ch, 0, 0); });
+        x.font = '58px Bangers'; x.lineWidth = 16; x.strokeStyle = P.white; x.strokeText(text, w / 2, 336); x.fillStyle = P.ink; x.fillText(text, w / 2, 336);
+        return;
+      }
       const s = text.length;
       starPath(x, w / 2, h / 2, 236, 160, 13, s, 0.78);
       x.fillStyle = P.ink; x.fill(); x.lineJoin = 'round'; x.lineWidth = 22; x.strokeStyle = P.ink; x.stroke();
@@ -53,10 +68,10 @@ export class FX {
     }));
     return this.tex.get(key);
   }
-  boom(text, pos, color = P.coral, size = 2.6) {
-    const m = this.board(this.word(text, color), 1, 1);
+  boom(text, pos, color = P.coral, size = 2.6, life = 0.62) {
+    const m = this.board(this.word(text, color), 1, 1, { colored: true });
     m.position.copy(pos); m.renderOrder = 5;
-    this.live.push({ m, t: 0, size, rot: (Math.random() - 0.5) * 0.5 });
+    this.live.push({ m, t: 0, size, life, rot: (Math.random() - 0.5) * 0.5 });
   }
   dust(pos, n = 5, spread = 1.6) {
     for (let i = 0; i < n; i++) {
@@ -74,7 +89,7 @@ export class FX {
     for (const l of this.live) {
       l.t += dt;
       // muncul dalam 3 pose, seperti frame animasi tangan
-      const k = l.t < 0.05 ? 0.45 : l.t < 0.1 ? 1.25 : l.t < 0.62 ? 1 + Math.floor(l.t * 12) % 2 * 0.04 : 0;
+      const k = l.t < 0.05 ? 0.45 : l.t < 0.1 ? 1.25 : l.t < l.life ? 1 + Math.floor(l.t * 12) % 2 * 0.04 : 0;
       l.m.scale.set(l.size * 1.33 * k, l.size * k, 1); l.m.position.y += dt * 0.8; l.m.userData.rz = l.rot;
       if (!k) { this.scene.remove(l.m); l.m.material.dispose(); this.boards.splice(this.boards.indexOf(l.m), 1); l.dead = true; }
     }

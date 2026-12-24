@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit } from '../core/kit.js';
-import { ink, paint, shared } from '../core/ink.js';
+import { ink, paint, shared, mangaGLSL } from '../core/ink.js';
 import { P } from '../core/palette.js';
 import { PAGE } from '../core/physics.js';
 import { panels } from './layout.js';
@@ -15,11 +15,13 @@ const PI = Math.PI;
 function sky(scene) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uDot: shared.uDot, uT: { value: 0 }, a: { value: new THREE.Color('#fff0c4') }, b: { value: new THREE.Color('#8fe0d2') }, c: { value: new THREE.Color('#2fb3b8') }, s: { value: new THREE.Color(P.coral) }, y: { value: new THREE.Color('#ffd98a') } },
+    uniforms: { uDot: shared.uDot, uAll: shared.uAll, uT: { value: 0 }, a: { value: new THREE.Color('#fff0c4') }, b: { value: new THREE.Color('#8fe0d2') }, c: { value: new THREE.Color('#2fb3b8') }, s: { value: new THREE.Color(P.coral) }, y: { value: new THREE.Color('#ffd98a') } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */`
       layout(location = 1) out highp vec4 gInfo;
-      varying vec3 vD; uniform float uDot, uT; uniform vec3 a, b, c, s, y;
+      varying vec3 vD; uniform float uDot, uT, uAll; uniform vec3 a, b, c, s, y;
+      ${mangaGLSL}
+      float h1(float n){ return fract(sin(n * 91.7) * 4375.5); }
       float dot2(float k){ vec2 g = mat2(0.7071, -0.7071, 0.7071, 0.7071) * gl_FragCoord.xy / (uDot * 1.7); float r = clamp(k, 0.0, 1.0) * 0.78;
         return step(0.02, k) * (1.0 - smoothstep(r - 0.07, r + 0.07, length(fract(g) - 0.5))); }
       void main(){
@@ -33,7 +35,18 @@ function sky(scene) {
         col = mix(col, b, dot2(smoothstep(0.0, -0.35, h)));
         col = mix(col, c, dot2(smoothstep(-0.3, -0.85, h)));
         col = mix(col, s, 1.0 - smoothstep(0.238, 0.241, r));
-        gl_FragColor = vec4(sqrt(col), 1.0); gInfo = vec4(0.5, 0.5, 0.0, 400.0);
+        // versi manga: garis fokus dari matahari kosong, warna merembes dari matahari seiring panel terbuka
+        float hue = dot2(uAll * 2.4 - r * 0.42);
+        if (uAll > 0.99) hue = 1.0;
+        if (hue < 1.0) {
+          vec2 hp = mat2(0.7071, -0.7071, 0.7071, 0.7071) * gl_FragCoord.xy / uDot;
+          float tn = screentone(hp, smoothstep(0.3, 0.95, h) * 0.3 + smoothstep(0.0, -0.8, h) * 0.1, 0.8 / uDot);
+          float an = atan(q.y, q.x) / 6.2832 * 230.0, id = floor(an), f = abs(fract(an) - 0.5), wd = min((r - 0.29 - h1(id) * 0.3) * 0.5, 0.13) * smoothstep(1.7, 1.1, r);
+          float ln = step(0.42, h1(id + 40.0)) * step(-0.1, h) * step(0.004, wd) * (1.0 - smoothstep(wd - 0.04, wd + 0.04, f));
+          float rim = 1.0 - smoothstep(0.0012, 0.0024, abs(r - 0.24));
+          col = mix(mix(BW_PAPER, BW_INK, max(rim, step(0.24, r) * max(tn, ln))), col, hue);
+        }
+        gl_FragColor = vec4(sqrt(col), hue); gInfo = vec4(0.5, 0.5, 0.0, 400.0);
       }`,
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 20), m);
@@ -48,9 +61,9 @@ function backdrop(scene) {
   ridge([[-150, 2], [-118, 9], [-92, 5], [-62, 17], [-44, 29], [-34, 26], [-20, 40], [-9, 34], [2, 37], [20, 21], [42, 13], [66, 18], [94, 7], [122, 11], [150, 3]], '#7c5bc4', -150, -12);
   ridge([[-150, 6], [-112, 3], [-84, 12], [-58, 8], [-30, 15], [-4, 7], [24, 14], [50, 6], [80, 15], [110, 5], [150, 9]], '#4f9fa8', -128, -14);
   ridge([[-150, 0], [-100, 6], [-70, 2], [-40, 7], [-10, 2], [30, 6], [60, 1], [95, 7], [150, 2]], P.leaf, -108, -16);
-  scene.add(k.mesh({ cast: false, receive: false }));
+  scene.add(k.mesh({ cast: false, receive: false, material: ink({ vertexColors: true, far: true }) }));
   const c = new Kit(); for (const [r, x, y] of [[3.4, 0, 0], [2.6, 3.4, -0.4], [2.3, -3.4, -0.6], [1.7, 6, -1], [1.6, -5.8, -1.1]]) c.ball(r, P.white, x, y, 0, 1, 0.8, 0.6);
-  const g = c.geometry(), m = ink({ vertexColors: true }), list = [];
+  const g = c.geometry(), m = ink({ vertexColors: true, far: true }), list = [];
   const put = [[-70, 24, -90, 2], [58, 32, -100, 2.4], [92, 16, -60, 1.8], [-98, 12, -30, 2], [-64, -10, 10, 2.2], [66, -12, 20, 2.4], [30, -16, -70, 2.6], [-36, -14, -72, 2.4], [80, 8, 60, 1.8], [-82, 4, 66, 2], [0, -16, 72, 2.8], [44, -20, 66, 2], [-34, 17, 100, 2.6], [36, 24, 112, 3.2], [4, 13, 124, 2.2]];
   for (const [x, y, z, s] of put) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.setScalar(s); scene.add(o); list.push(o); }
   return (cam, t) => list.forEach((o, i) => { o.position.x = put[i][0] + Math.sin(t * 0.05 + i * 2) * 6; o.rotation.y = Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z); });
@@ -79,7 +92,7 @@ function page(scene) {
 }
 
 /* ---------- panel sampul: huruf yang bisa ditabrak ---------- */
-function title({ scene, phys, fx, sound }) {
+function title({ scene, phys, fx, sound, emit }) {
   const str = profile.letters.toUpperCase().slice(0, 8), n = str.length, wide = (ch) => { const g = new Kit().text(ch, 1, 1, P.ink, 0, 0, 0).geometry(); g.computeBoundingBox(); return g.boundingBox.max.x - g.boundingBox.min.x; };
   const ws = [...str].map((ch) => (ch === " " ? 0.5 : wide(ch))), total = ws.reduce((a, b) => a + b + 0.1, -0.1), size = Math.min(3.1, 22.5 / total); let left = (-total * size) / 2;
   const col = [P.coral, P.white, P.teal, P.violet];
@@ -92,6 +105,7 @@ function title({ scene, phys, fx, sound }) {
     const a = i - (n - 1) / 2; m.position.set(cx, hy + 0.01, -7.2);
     scene.add(m); let last = 0;
     phys.prop(m, { half: [Math.max(0.5, (b.max.x - b.min.x) / 2), hy, 0.5], mass: 2.2, onHit: (p, v) => {
+      if (v > 1) emit('touch', m.position);
       if (v > 3 && performance.now() - last > 700) { last = performance.now(); fx.boom(['POW!', 'BAM!', 'DUK!'][i % 3], m.position.clone().add(V(0, 1.6, 0.8)), P.coral); sound.play('pow'); }
     } });
   });
@@ -217,7 +231,7 @@ function power(ctx) {
       if (b.t < 0.35) return; b.t = 0; const first = !hit.has(i); hit.add(i);
       sound.play('coin'); fx.confetti(m.position.clone().add(V(0, 1.4, 0)), first ? 16 : 6, 5);
       fx.boom(s.glyph + '!', m.position.clone().add(V(0, 2.4, 0)), c, 2);
-      emit('skill', { skill: s, count: hit.size, total: Math.min(12, skills.length), color: c });
+      emit('skill', { skill: s, count: hit.size, total: Math.min(12, skills.length), color: c, at: m.position });
     } });
     tick((dt, t) => { b.t += dt; m.position.y = y + 0.85 + (b.t < 0.3 ? Math.sin((b.t / 0.3) * PI) * 0.7 : 0) + Math.sin(t * 1.6 + i) * 0.05; m.rotation.y = b.t < 0.5 ? (b.t / 0.5) * PI * 2 : 0; });
   });
@@ -284,20 +298,20 @@ function contact(ctx) {
 
 /* ---------- lab bug: peti, bola, gawang ---------- */
 function lab(ctx) {
-  const { scene, phys, kit: k, fx, sound, tick } = ctx;
+  const { scene, phys, kit: k, fx, sound, tick, emit } = ctx;
   const words = ['NULL', '404', 'BUG', 'TODO', 'FIXME', 'NaN'];
   const mats = words.map((w, i) => ink({ map: paint(256, 256, (q) => { q.fillStyle = [P.sun, P.orange, P.coral][i % 3]; q.fillRect(0, 0, 256, 256); q.lineWidth = 22; q.strokeStyle = '#b5673a'; q.strokeRect(11, 11, 234, 234); q.save(); q.translate(128, 136); q.rotate(-0.12); q.font = `${w.length > 4 ? 88 : 108}px Bangers`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = P.ink; q.fillText(w, 0, 0); q.restore(); }) }));
   const g = new THREE.BoxGeometry(1.6, 1.6, 1.6); let n = 0, last = 0;
   for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - r; i++) {
     const m = new THREE.Mesh(g, mats[n++ % 6]); m.position.set(9 + (i - (3 - r) / 2) * 1.68, 0.8 + r * 1.605, 33); m.castShadow = m.receiveShadow = true; scene.add(m);
-    phys.prop(m, { half: [0.8, 0.8, 0.8], mass: 0.7, onHit: (p, v) => { if (v > 4 && performance.now() - last > 500) { last = performance.now(); fx.boom('BRAK!', m.position.clone().add(V(0, 1.6, 0)), P.orange, 3); sound.play('pow'); } } });
+    phys.prop(m, { half: [0.8, 0.8, 0.8], mass: 0.7, onHit: (p, v) => { if (v > 1) emit('touch', m.position); if (v > 4 && performance.now() - last > 500) { last = performance.now(); fx.boom('BRAK!', m.position.clone().add(V(0, 1.6, 0)), P.orange, 3); sound.play('pow'); } } });
   }
   // gawang
   for (const s of [-1, 1]) { k.cyl(0.16, 0.16, 4, P.white, 27 + s * 4, 2, 38.6); phys.circle(27 + s * 4, 38.6, 0.2, 4); }
   k.cyl(0.16, 0.16, 8.3, P.white, 27, 4, 38.6, 0, 0, PI / 2); for (let i = 0; i < 9; i++) k.box(0.05, 4, 0.05, P.white, 23 + i, 2, 40.6); for (let i = 0; i < 4; i++) k.box(8, 0.05, 0.05, P.white, 27, 0.6 + i, 40.6); phys.box(27, 40.9, 8.4, 0.5, 4);
   const bk = new Kit().ball(0.85, P.white, 0, 0, 0); const ico = new THREE.IcosahedronGeometry(1).attributes.position, seen = new Set();
   for (let i = 0; i < ico.count; i++) { const v = V().fromBufferAttribute(ico, i), key = v.toArray().map((q) => q.toFixed(1)).join(); if (seen.has(key)) continue; seen.add(key); bk.ball(0.29, P.ink, v.x * 0.62, v.y * 0.62, v.z * 0.62); }
-  const ball = bk.mesh(); ball.position.set(27, 0.86, 29); scene.add(ball); const bp = phys.prop(ball, { radius: 0.85, mass: 0.45, damp: 0.35 }); let wait = 0;
+  const ball = bk.mesh(); ball.position.set(27, 0.86, 29); scene.add(ball); const bp = phys.prop(ball, { radius: 0.85, mass: 0.45, damp: 0.35, onHit: (p, v) => { if (v > 1) emit('touch', ball.position); } }); let wait = 0;
   tick((dt) => {
     wait -= dt; const p = ball.position;
     if (wait < 0 && p.z > 38.9 && p.z < 41 && Math.abs(p.x - 27) < 4 && p.y < 4) { wait = 3; fx.boom('GOOOL!', V(27, 5.6, 37.5), P.coral, 4.4); fx.confetti(V(27, 3, 37), 50, 9); sound.play('win'); setTimeout(() => phys.reset(bp), 1600); }
@@ -324,7 +338,7 @@ function bugs(ctx) {
       m.rotation.y = b.a; m.rotation.z = Math.floor(t * 12) % 2 ? 0.08 : -0.08;
       if (d < 1.25 && dy > -0.4 && dy < 1.5 && (hero.vel.y < -2 || (hero.boost && dy < 0.6))) {
         b.alive = false; dead++; scene.remove(m); hero.vel.y = 8.5; hero.grounded = false;
-        fx.boom('SPLAT!', m.position.clone().add(V(0, 1.5, 0)), P.leaf, 3); fx.confetti(m.position, 14, 4); sound.play('splat'); emit('bug', { count: dead, total: homes.length });
+        fx.boom('SPLAT!', m.position.clone().add(V(0, 1.5, 0)), P.leaf, 3); fx.confetti(m.position, 14, 4); sound.play('splat'); emit('bug', { count: dead, total: homes.length, at: m.position });
       }
     });
   });

@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Kotechi #01: portofolio Aditiya Fathurrahman</title>
-  <meta name="description" content="Portofolio Aditiya Fathurrahman, fullstack developer dan pembuat game dari Bogor, dalam bentuk komik 3D yang bisa dimainkan." />
-  <meta name="theme-color" content="#ffc62e" />
+  <meta name="description" content="Portofolio Aditiya Fathurrahman, fullstack developer dan pembuat game dari Bogor, dalam bentuk manga 3D hitam putih yang berwarna saat dijelajahi." />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -14,19 +14,19 @@
   <main id="cover">
     <div class="cover-in">
       <p class="issue"><b id="c-city"></b><span>Edisi #01</span></p>
-      <h1 id="c-title"></h1>
+      <h1><span id="c-title"></span><i lang="ja" aria-hidden="true">コテチ</i></h1>
       <p class="lead"><strong id="c-name"></strong><span id="c-role"></span></p>
       <div class="acts">
         <button id="play" class="btn big" disabled><span id="play-t">Menggambar dunia…</span><i id="bar"></i></button>
         <button id="read" class="btn alt">Baca versi cepat</button>
       </div>
-      <p class="tip" id="c-tip"></p>
+      <p class="tip" id="c-tip"></p><p class="tip" id="c-ctl"></p>
     </div>
   </main>
 
   <div id="hud" hidden>
     <button id="home" class="mast" aria-label="Kembali ke sampul"><b id="h-title"></b></button>
-    <div class="score" aria-live="polite"><span>Bug <b id="n-bug">0/7</b></span><span>Skill <b id="n-skill">0/9</b></span></div>
+    <div class="score" aria-live="polite"><span>Warna <b id="n-tint">0/7</b></span><span>Bug <b id="n-bug">0/7</b></span><span>Skill <b id="n-skill">0/9</b></span></div>
     <nav class="tools" aria-label="Menu">
       <button id="b-read" class="btn sm">Versi baca</button>
       <button id="b-snd" class="btn sm" aria-pressed="true">Suara: nyala</button>

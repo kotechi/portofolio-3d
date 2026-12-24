@@ -45,6 +45,7 @@ export class Sound {
       open: () => { s.hiss(0.16, 5000, 0.12); s.tone(330, 660, 0.12, 'triangle', 0.14); },
       close: () => { s.hiss(0.12, 3000, 0.1); s.tone(560, 280, 0.1, 'triangle', 0.12); },
       wipe: () => s.hiss(0.4, 2400, 0.16),
+      ink: () => { s.hiss(1.1, 1600, 0.3); s.tone(90, 45, 0.7, 'sine', 0.4); [392, 523, 659, 880].forEach((f, i) => s.tone(f, f * 1.01, 0.35, 'triangle', 0.09, 0.12 + i * 0.12)); },
       honk: () => { for (const d of [0, 0.22]) { s.tone(430, 425, 0.15, 'sawtooth', 0.1, d); s.tone(540, 535, 0.15, 'sawtooth', 0.08, d); } },
       win: () => [523, 659, 784, 1046].forEach((f, i) => s.tone(f, f, 0.22, 'square', 0.08, i * 0.1)),
       fall: () => s.tone(900, 120, 0.8, 'sine', 0.16),
